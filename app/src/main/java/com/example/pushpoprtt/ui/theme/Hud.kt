@@ -16,7 +16,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ScoreBar(bestScore: Int, score: Int, timeLeftMs: Long, modifier: Modifier = Modifier) {
+fun ScoreBar(
+    bestScore: Int,
+    score: Int,
+    timeLeftMs: Long,
+    points: Int,
+    modifier: Modifier = Modifier
+) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly
@@ -28,6 +34,7 @@ fun ScoreBar(bestScore: Int, score: Int, timeLeftMs: Long, modifier: Modifier = 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("점수", fontSize = 16.sp)
             Text("$score", fontSize = 40.sp)
+            Text("한 칸 +$points", fontSize = 16.sp)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("시간", fontSize = 16.sp)

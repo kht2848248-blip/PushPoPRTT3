@@ -11,6 +11,8 @@ const val BONUS_LIFE_MS = 1_500L
 const val BONUS_MIN_DELAY_MS = 2_000L
 const val BONUS_MAX_DELAY_MS = 5_000L
 
+const val COMBO_STEP = 10
+
 enum class Tile { WHITE, BLACK, BONUS }
 
 enum class Phase { READY, COUNTDOWN, PLAYING, PAUSED, OVER }
@@ -38,3 +40,5 @@ fun setTile(tiles: List<Tile>, index: Int, tile: Tile): List<Tile> =
 
 fun removeBonus(tiles: List<Tile>, index: Int): List<Tile> =
     if (tiles[index] == Tile.BONUS) setTile(tiles, index, Tile.WHITE) else tiles
+
+fun pointsFor(blackTaps: Int): Int = 1 + blackTaps / COMBO_STEP

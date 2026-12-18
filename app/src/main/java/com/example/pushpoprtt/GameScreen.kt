@@ -43,6 +43,7 @@ fun GameScreen(modifier: Modifier = Modifier) {
     var score by remember { mutableIntStateOf(0) }
     var bestScore by remember { mutableIntStateOf(0) }
     var wrongIndex by remember { mutableIntStateOf(-1) }
+    var blackTaps by remember { mutableIntStateOf(0) }
     var timeLeftMs by remember { mutableLongStateOf(GAME_TIME_MS) }
     var bonusJob: Job? by remember { mutableStateOf(null) }
     var countdown by remember { mutableIntStateOf(0) }
@@ -56,6 +57,7 @@ fun GameScreen(modifier: Modifier = Modifier) {
         countdownJob?.cancel()
         tiles = newBoard()
         score = 0
+        blackTaps = 0
         wrongIndex = -1
         timeLeftMs = GAME_TIME_MS
         phase = Phase.COUNTDOWN
@@ -131,9 +133,11 @@ fun GameScreen(modifier: Modifier = Modifier) {
         if (phase != Phase.PLAYING) return
         when (tiles[index]) {
             Tile.BLACK -> {
-                score++
+                val points = pointsFor(blackTaps)
+                blackTaps++
+                score += points
                 tiles = tapBlack(tiles, index)
-                Log.d(TAG, "검은 칸 ${index}번 터치 -> 점수 $score")
+                Log.d(TAG, "검은 칸 ${index}번 터치 ($blackTaps 번째, +$points) -> 점수 $score")
             }
             Tile.BONUS -> {
                 score += BONUS_SCORE
@@ -155,7 +159,12 @@ fun GameScreen(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
     ) {
-        ScoreBar(bestScore = bestScore, score = score, timeLeftMs = timeLeftMs)
+        ScoreBar(
+            bestScore = bestScore,
+            score = score,
+            timeLeftMs = timeLeftMs,
+            points = pointsFor(blackTaps)
+        )
         TileBoard(
             tiles = tiles,
             wrongIndex = wrongIndex,
