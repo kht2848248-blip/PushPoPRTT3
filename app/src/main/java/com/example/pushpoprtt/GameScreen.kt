@@ -92,7 +92,7 @@ fun GameScreen(modifier: Modifier = Modifier) {
         Log.d(TAG, "게임 종료: $reason, 점수=$score")
     }
 
-    LaunchedEffect(phase) {
+    LaunchedEffect(Unit) {
         if (phase != Phase.PLAYING) return@LaunchedEffect
 
         launch {
