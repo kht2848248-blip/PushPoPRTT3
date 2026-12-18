@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -44,18 +45,47 @@ fun GameScreen(modifier: Modifier = Modifier) {
     var wrongIndex by remember { mutableIntStateOf(-1) }
     var timeLeftMs by remember { mutableLongStateOf(GAME_TIME_MS) }
     var bonusJob: Job? by remember { mutableStateOf(null) }
+    var countdown by remember { mutableIntStateOf(0) }
+    var countdownJob: Job? by remember { mutableStateOf(null) }
+    var resultTitle by remember { mutableStateOf("") }
+    var isNewRecord by remember { mutableStateOf(false) }
 
-    fun startGame() {
+    val scope = rememberCoroutineScope()
+
+    fun startCountdown() {
+        countdownJob?.cancel()
         tiles = newBoard()
         score = 0
         wrongIndex = -1
         timeLeftMs = GAME_TIME_MS
-        phase = Phase.PLAYING
-        Log.d(TAG, "게임 시작")
+        phase = Phase.COUNTDOWN
+        countdownJob = scope.launch {
+            logged("Countdown") {
+                for (i in 3 downTo 1) {
+                    countdown = i
+                    delay(1000)
+                }
+                phase = Phase.PLAYING
+                Log.d(TAG, "게임 시작")
+            }
+        }
     }
 
-    fun endGame(reason: String) {
-        if (score > bestScore) bestScore = score
+    fun cancelCountdown() {
+        countdownJob?.cancel()
+        phase = Phase.READY
+        Log.d(TAG, "카운트다운 취소 버튼")
+    }
+
+    fun goHome() {
+        wrongIndex = -1
+        phase = Phase.READY
+    }
+
+    fun endGame(title: String, reason: String) {
+        isNewRecord = score > bestScore
+        if (isNewRecord) bestScore = score
+        resultTitle = title
         phase = Phase.OVER
         Log.d(TAG, "게임 종료: $reason, 점수=$score")
     }
@@ -93,7 +123,7 @@ fun GameScreen(modifier: Modifier = Modifier) {
                     loggedSec = sec
                 }
             }
-            endGame("시간 종료")
+            endGame("시간 종료!", "시간 종료")
         }
     }
 
@@ -113,7 +143,7 @@ fun GameScreen(modifier: Modifier = Modifier) {
             }
             Tile.WHITE -> {
                 wrongIndex = index
-                endGame("흰 칸 ${index}번 터치")
+                endGame("게임 오버!", "흰 칸 ${index}번 터치")
             }
         }
     }
@@ -129,14 +159,16 @@ fun GameScreen(modifier: Modifier = Modifier) {
         TileBoard(
             tiles = tiles,
             wrongIndex = wrongIndex,
-            hidden = phase == Phase.PAUSED,
+            hidden = phase == Phase.PAUSED || phase == Phase.COUNTDOWN,
             onTap = { index -> onTileTap(index) },
             modifier = Modifier.fillMaxWidth()
         )
         TimeBar(fraction = timeLeftMs / GAME_TIME_MS.toFloat())
         ControlButtons(
             phase = phase,
-            onStart = { startGame() },
+            countdown = countdown,
+            onStart = { startCountdown() },
+            onCancelCountdown = { cancelCountdown() },
             onPause = {
                 phase = Phase.PAUSED
                 Log.d(TAG, "일시정지 버튼")
@@ -145,7 +177,18 @@ fun GameScreen(modifier: Modifier = Modifier) {
                 phase = Phase.PLAYING
                 Log.d(TAG, "계속 버튼")
             },
-            onHome = { phase = Phase.READY }
+            onHome = { goHome() }
+        )
+    }
+
+    if (phase == Phase.OVER) {
+        ResultDialog(
+            title = resultTitle,
+            score = score,
+            bestScore = bestScore,
+            isNewRecord = isNewRecord,
+            onRetry = { startCountdown() },
+            onHome = { goHome() }
         )
     }
 }

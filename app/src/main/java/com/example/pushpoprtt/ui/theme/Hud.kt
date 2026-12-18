@@ -4,13 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.sp
 
 @Composable
@@ -34,11 +36,12 @@ fun ScoreBar(bestScore: Int, score: Int, timeLeftMs: Long, modifier: Modifier = 
     }
 }
 
-
 @Composable
 fun ControlButtons(
     phase: Phase,
+    countdown: Int,
     onStart: () -> Unit,
+    onCancelCountdown: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onHome: () -> Unit,
@@ -47,6 +50,10 @@ fun ControlButtons(
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         when (phase) {
             Phase.READY -> Button(onClick = onStart) { Text("시작") }
+            Phase.COUNTDOWN -> {
+                Text("$countdown", fontSize = 48.sp)
+                Button(onClick = onCancelCountdown) { Text("취소") }
+            }
             Phase.PLAYING -> Button(onClick = onPause) { Text("일시정지") }
             Phase.PAUSED -> Row {
                 Button(onClick = onResume) { Text("계속") }
@@ -54,11 +61,35 @@ fun ControlButtons(
                     Text("처음으로")
                 }
             }
-            Phase.OVER -> {
-                Text("게임 오버!", fontSize = 28.sp)
-                Button(onClick = onStart) { Text("다시 하기") }
-            }
-            Phase.COUNTDOWN -> { }
+            Phase.OVER -> { }
         }
     }
+}
+
+@Composable
+fun ResultDialog(
+    title: String,
+    score: Int,
+    bestScore: Int,
+    isNewRecord: Boolean,
+    onRetry: () -> Unit,
+    onHome: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { },
+        title = { Text(title) },
+        text = {
+            Column {
+                Text("점수: $score", fontSize = 20.sp)
+                Text("최고 점수: $bestScore", fontSize = 20.sp)
+                if (isNewRecord) Text("새 기록!", fontSize = 20.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onRetry) { Text("다시 하기") }
+        },
+        dismissButton = {
+            TextButton(onClick = onHome) { Text("처음으로") }
+        }
+    )
 }
