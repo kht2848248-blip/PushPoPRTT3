@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -38,18 +39,18 @@ suspend fun logged(name: String, block: suspend () -> Unit) {
 
 @Composable
 fun GameScreen(modifier: Modifier = Modifier) {
-    var phase by remember { mutableStateOf(Phase.READY) }
-    var tiles by remember { mutableStateOf(newBoard()) }
-    var score by remember { mutableIntStateOf(0) }
-    var bestScore by remember { mutableIntStateOf(0) }
-    var wrongIndex by remember { mutableIntStateOf(-1) }
-    var blackTaps by remember { mutableIntStateOf(0) }
-    var timeLeftMs by remember { mutableLongStateOf(GAME_TIME_MS) }
+    var phase by rememberSaveable { mutableStateOf(Phase.READY) }
+    var tiles by rememberSaveable { mutableStateOf(newBoard()) }
+    var score by rememberSaveable { mutableIntStateOf(0) }
+    var bestScore by rememberSaveable { mutableIntStateOf(0) }
+    var wrongIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var blackTaps by rememberSaveable { mutableIntStateOf(0) }
+    var timeLeftMs by rememberSaveable { mutableLongStateOf(GAME_TIME_MS) }
+    var countdown by rememberSaveable { mutableIntStateOf(0) }
+    var resultTitle by rememberSaveable { mutableStateOf("") }
+    var isNewRecord by rememberSaveable { mutableStateOf(false) }
     var bonusJob: Job? by remember { mutableStateOf(null) }
-    var countdown by remember { mutableIntStateOf(0) }
     var countdownJob: Job? by remember { mutableStateOf(null) }
-    var resultTitle by remember { mutableStateOf("") }
-    var isNewRecord by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
 
@@ -92,6 +93,24 @@ fun GameScreen(modifier: Modifier = Modifier) {
         Log.d(TAG, "게임 종료: $reason, 점수=$score")
     }
 
+    LaunchedEffect(Unit) {
+        Log.d(TAG, "화면 생성: phase=$phase, 점수=$score, 최고=$bestScore, 남은 시간=${timeLeftMs}ms")
+        if (Tile.BONUS in tiles) {
+            tiles = tiles.map { if (it == Tile.BONUS) Tile.WHITE else it }
+        }
+        when (phase) {
+            Phase.PLAYING -> {
+                phase = Phase.PAUSED
+                Log.d(TAG, "복원: PLAYING -> PAUSED")
+            }
+            Phase.COUNTDOWN -> {
+                phase = Phase.READY
+                Log.d(TAG, "복원: COUNTDOWN -> READY")
+            }
+            else -> { }
+        }
+    }
+
     LaunchedEffect(phase) {
         if (phase != Phase.PLAYING) return@LaunchedEffect
 
@@ -113,11 +132,17 @@ fun GameScreen(modifier: Modifier = Modifier) {
         }
 
         logged("Timer") {
-            val realStart = System.nanoTime()
+            val startLeft = timeLeftMs
+            val startNanos = withFrameNanos { it }
+            var loggedSec = -1L
             while (timeLeftMs > 0) {
-                delay(1000)
-                timeLeftMs -= 1000
-                Log.d(TAG, "[Timer] 남은 ${timeLeftMs / 1000}초, 실제 경과 ${(System.nanoTime() - realStart) / 1_000_000}ms")
+                val now = withFrameNanos { it }
+                timeLeftMs = (startLeft - (now - startNanos) / 1_000_000).coerceAtLeast(0)
+                val sec = timeLeftMs / 1000
+                if (sec != loggedSec) {
+                    Log.d(TAG, "[Timer] 남은 시간 ${sec}초 (${timeLeftMs}ms)")
+                    loggedSec = sec
+                }
             }
             endGame("시간 종료!", "시간 종료")
         }
