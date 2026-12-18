@@ -92,7 +92,7 @@ fun GameScreen(modifier: Modifier = Modifier) {
         Log.d(TAG, "게임 종료: $reason, 점수=$score")
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(phase) {
         if (phase != Phase.PLAYING) return@LaunchedEffect
 
         launch {
@@ -113,17 +113,11 @@ fun GameScreen(modifier: Modifier = Modifier) {
         }
 
         logged("Timer") {
-            val startLeft = timeLeftMs
-            val startNanos = withFrameNanos { it }
-            var loggedSec = -1L
+            val realStart = System.nanoTime()
             while (timeLeftMs > 0) {
-                val now = withFrameNanos { it }
-                timeLeftMs = (startLeft - (now - startNanos) / 1_000_000).coerceAtLeast(0)
-                val sec = timeLeftMs / 1000
-                if (sec != loggedSec) {
-                    Log.d(TAG, "[Timer] 남은 시간 ${sec}초 (${timeLeftMs}ms)")
-                    loggedSec = sec
-                }
+                delay(1000)
+                timeLeftMs -= 1000
+                Log.d(TAG, "[Timer] 남은 ${timeLeftMs / 1000}초, 실제 경과 ${(System.nanoTime() - realStart) / 1_000_000}ms")
             }
             endGame("시간 종료!", "시간 종료")
         }
