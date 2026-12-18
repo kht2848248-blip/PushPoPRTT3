@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 @Composable
 fun TileBoard(
     tiles: List<Tile>,
+    wrongIndex: Int,
     onTap: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -22,7 +23,6 @@ fun TileBoard(
             .aspectRatio(1f)
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { pos ->
-                    // 터치 좌표(px) -> 칸 번호(0~8)
                     val cell = size.width / GRID.toFloat()
                     val col = (pos.x / cell).toInt().coerceIn(0, GRID - 1)
                     val row = (pos.y / cell).toInt().coerceIn(0, GRID - 1)
@@ -33,10 +33,11 @@ fun TileBoard(
         val cell = size.width / GRID
         for (i in 0 until CELL_COUNT) {
             val topLeft = Offset((i % GRID) * cell, (i / GRID) * cell)
-            val color = when (tiles[i]) {
-                Tile.WHITE -> Color.White
-                Tile.BLACK -> Color.Black
-                Tile.BONUS -> Color(0xFFFFC107)
+            val color = when {
+                i == wrongIndex -> Color.Red
+                tiles[i] == Tile.BLACK -> Color.Black
+                tiles[i] == Tile.BONUS -> Color(0xFFFFC107)
+                else -> Color.White
             }
             drawRect(color = color, topLeft = topLeft, size = Size(cell, cell))
             drawRect(
